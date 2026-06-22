@@ -3,7 +3,7 @@ import { loadPivotConfig, type PivotConfig, DEFAULT_PIVOT_CONFIG } from "./confi
 import { registerPivotCommands } from "./commands.js";
 import { renderEvolvePrompt, renderInspectPrompt, renderPlanPrompt, renderVerifyPrompt } from "./prompts.js";
 import { recordToolResult, recordTurn, capturePlanIfPresent, createRunState, getStats, handleCompletedTurn, markInjectedTurnStarting, type PivotInjectedStage, type PivotRunState } from "./state.js";
-import { flushTrace, initializeTrace, writeTraceEvent } from "./trace.js";
+import { flushTrace, initializeTrace, toTraceFailure, toTraceToolResult, writeTraceEvent } from "./trace.js";
 
 export default function pivot(pi: ExtensionAPI) {
   let state: PivotRunState | undefined;
@@ -53,7 +53,7 @@ export default function pivot(pi: ExtensionAPI) {
       captureEmptyResult: config.failureDetection.emptyResults,
     });
     if (config.writeTrace) {
-      await writeTraceEvent(state, { type: "tool_result", tool: result.toolName, isError: result.isError });
+      await writeTraceEvent(state, { type: "tool_result", ...toTraceToolResult(state, result) });
     }
   });
 
@@ -81,12 +81,21 @@ export default function pivot(pi: ExtensionAPI) {
 
     if (intervention.stage === "evolve") {
       sendPivotMessage(pi, "evolve", renderEvolvePrompt(intervention.failures ?? []), config);
-      if (config.writeTrace) await writeTraceEvent(state, { type: "evolve_injected", failures: intervention.failures?.length ?? 0 });
+      if (config.writeTrace) {
+        const currentState = state;
+        const failures = intervention.failures ?? [];
+        await writeTraceEvent(currentState, {
+          type: "evolve_injected",
+          failures: failures.length,
+          failureDetails: failures.map((failure) => toTraceFailure(currentState, failure)),
+          turnCount: currentState.turns.length,
+        });
+      }
       return;
     }
 
     sendPivotMessage(pi, "inspect", renderInspectPrompt({ planObserved: state.planObserved }), config);
-    if (config.writeTrace) await writeTraceEvent(state, { type: "inspect_injected", afterToolRound: state.toolRounds });
+    if (config.writeTrace) await writeTraceEvent(state, { type: "inspect_injected", afterToolRound: state.toolRounds, turnCount: state.turns.length });
   });
 
   pi.on("agent_end", async () => {
@@ -106,20 +115,20 @@ export default function pivot(pi: ExtensionAPI) {
         { deliverAs: "followUp", triggerTurn: true },
       );
 
-      if (config.writeTrace) await writeTraceEvent(state, { type: "verify_injected" });
+      if (config.writeTrace) await writeTraceEvent(state, { type: "verify_injected", afterToolRound: state.toolRounds, turnCount: state.turns.length });
       return;
     }
 
     if (state.phase === "verifying") {
       state.verificationCompleted = true;
       state.phase = "complete";
-      if (config.writeTrace) await flushTrace(state, getStats(state));
+      if (config.writeTrace) await flushTrace(state, getStats(state, config));
     }
   });
 
   pi.on("session_shutdown", async () => {
     if (state && state.phase !== "complete" && config.writeTrace) {
-      await flushTrace(state, getStats(state));
+      await flushTrace(state, getStats(state, config));
     }
     state = undefined;
   });

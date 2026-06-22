@@ -60,12 +60,21 @@ test("stats reflect run counters", () => {
   state.toolErrorCount = 3;
   state.planObserved = true;
   state.verificationCompleted = true;
-  assert.deepEqual(getStats(state), {
+  recordToolResult(state, { toolCallId: "call-1", toolName: "bash", content: "ok", isError: false });
+  recordTurn(state, { turnIndex: 0, message: "done" });
+
+  assert.deepEqual(getStats(state, { maxEvolves: 1 }, 123), {
     toolRounds: 2,
+    turnCount: 1,
+    totalToolCalls: 1,
     inspectCount: 1,
     evolveCount: 1,
     toolErrorCount: 3,
     planObserved: true,
+    verificationQueued: false,
     verificationCompleted: true,
+    finalPhase: "executing",
+    durationMs: 122,
+    maxEvolvesReached: true,
   });
 });

@@ -59,11 +59,17 @@ export type PivotRunState = {
 
 export type PivotRunStats = {
   toolRounds: number;
+  turnCount: number;
+  totalToolCalls: number;
   inspectCount: number;
   evolveCount: number;
   toolErrorCount: number;
   planObserved: boolean;
+  verificationQueued: boolean;
   verificationCompleted: boolean;
+  finalPhase: PivotPhase;
+  durationMs: number;
+  maxEvolvesReached?: boolean;
 };
 
 export type PivotConfigForScheduling = {
@@ -240,14 +246,20 @@ export function latestTurn(state: PivotRunState): PivotTurnRecord | undefined {
   return state.turns[state.turns.length - 1];
 }
 
-export function getStats(state: PivotRunState): PivotRunStats {
+export function getStats(state: PivotRunState, config?: { maxEvolves?: number }, now = Date.now()): PivotRunStats {
   return {
     toolRounds: state.toolRounds,
+    turnCount: state.turns.length,
+    totalToolCalls: state.turns.reduce((sum, turn) => sum + turn.toolResults.length, 0) + state.pendingToolResults.length,
     inspectCount: state.inspectCount,
     evolveCount: state.evolveCount,
     toolErrorCount: state.toolErrorCount,
     planObserved: state.planObserved,
+    verificationQueued: state.verificationQueued,
     verificationCompleted: state.verificationCompleted,
+    finalPhase: state.phase,
+    durationMs: Math.max(0, now - state.startedAt),
+    maxEvolvesReached: typeof config?.maxEvolves === "number" ? state.evolveCount >= config.maxEvolves : undefined,
   };
 }
 
