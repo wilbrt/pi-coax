@@ -3,7 +3,11 @@ import type { PivotFailure } from "./state.js";
 export function renderPlanPrompt(): string {
   return `PIVOT — PLAN BEFORE ACTION
 
-Before using any tools, output an explicit plan inside
+This is a run-start instruction for the first assistant response to the
+current user request only. Do not apply it again during INSPECT, EVOLVE,
+VERIFY, or continuation turns.
+
+Before using any tools in that first response, output one explicit plan inside
 <plan>...</plan> tags.
 
 The plan must:
@@ -18,6 +22,10 @@ The plan must:
 6. State likely failure modes and reasonable fallback approaches.
 
 After the plan, execute it step by step.
+
+After the initial plan has been emitted once, do not output another
+<plan>...</plan> block unless the user explicitly asks for a new XML plan.
+For later checkpoints, revise prose only as needed.
 
 During execution, preserve validated work. When evidence invalidates
 part of the plan, revise the unsupported remainder rather than
@@ -53,7 +61,8 @@ or supporting the stated plan and constraints?
 
 4. REVISION
 Does the remaining plan need to change? If so, revise only the
-unsupported remainder.
+unsupported remainder. Do not emit a new <plan>...</plan> block for this
+checkpoint unless the user explicitly requested a new XML plan.
 
 Preserve validated work, then continue execution.`;
 }

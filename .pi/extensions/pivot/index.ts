@@ -33,7 +33,11 @@ export default function pivot(pi: ExtensionAPI) {
       if (config.writeTrace) await initializeTrace(state, cwd);
 
       return {
-        systemPrompt: `${event.systemPrompt ?? ""}\n\n${renderPlanPrompt()}`,
+        message: {
+          customType: "pivot-plan",
+          content: renderPlanPrompt(),
+          display: config.showInjectedMessages,
+        },
       };
     }
 
