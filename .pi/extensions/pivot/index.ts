@@ -44,7 +44,10 @@ export default function pivot(pi: ExtensionAPI) {
   pi.on("tool_result", async (event) => {
     if (!config.enabled || !state || state.phase === "complete") return;
 
-    const result = recordToolResult(state, event, { captureFailure: config.failureDetection.toolErrors });
+    const result = recordToolResult(state, event, {
+      captureFailure: config.failureDetection.toolErrors,
+      captureEmptyResult: config.failureDetection.emptyResults,
+    });
     if (config.writeTrace) {
       await writeTraceEvent(state, { type: "tool_result", tool: result.toolName, isError: result.isError });
     }

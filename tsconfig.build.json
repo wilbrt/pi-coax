@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": "dist",
+    "rootDir": ".",
+    "declaration": true,
+    "sourceMap": true,
+    "allowImportingTsExtensions": false
+  },
+  "include": [
+    ".pi/extensions/pivot/**/*.ts",
+    "types/**/*.d.ts"
+  ],
+  "exclude": [
+    ".pi/extensions/pivot/tests/**/*.ts"
+  ]
+}

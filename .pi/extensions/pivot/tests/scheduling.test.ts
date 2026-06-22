@@ -4,14 +4,22 @@ import { createRunState, handleCompletedTurn, recordToolResult, recordTurn } fro
 
 const config = { inspectEveryToolRounds: 3, maxEvolves: 3 };
 
-function addTurn(state: ReturnType<typeof createRunState>, toolResults: Array<{ isError?: boolean; toolName?: string }> = []) {
+function addTurn(
+  state: ReturnType<typeof createRunState>,
+  toolResults: Array<{ isError?: boolean; toolName?: string; emptyResult?: boolean }> = [],
+  options: { captureEmptyResult?: boolean } = {},
+) {
   for (const [i, result] of toolResults.entries()) {
-    recordToolResult(state, {
-      toolCallId: `call-${state.turns.length}-${i}`,
-      toolName: result.toolName ?? "bash",
-      content: result.isError ? "failed" : "ok",
-      isError: result.isError === true,
-    });
+    recordToolResult(
+      state,
+      {
+        toolCallId: `call-${state.turns.length}-${i}`,
+        toolName: result.toolName ?? "bash",
+        content: result.emptyResult ? "" : result.isError ? "failed" : "ok",
+        isError: result.isError === true,
+      },
+      options,
+    );
   }
   recordTurn(state, { turnIndex: state.turns.length, message: "assistant" });
   return handleCompletedTurn(state, config);
@@ -61,6 +69,21 @@ test("parallel failures produce one evolve intervention", () => {
   assert.equal(intervention?.failures?.length, 3);
   assert.equal(state.evolveCount, 1);
   assert.equal(state.toolErrorCount, 3);
+});
+
+test("empty result detection can trigger evolve without counting a tool error", () => {
+  const state = createRunState({ prompt: "x", systemPrompt: "s" }, 1);
+  const intervention = addTurn(state, [{ emptyResult: true }], { captureEmptyResult: true });
+  assert.equal(intervention?.stage, "evolve");
+  assert.equal(intervention?.failures?.[0]?.failureSummary, "bash(call-0-0): empty tool result");
+  assert.equal(state.evolveCount, 1);
+  assert.equal(state.toolErrorCount, 0);
+});
+
+test("empty result detection is opt-in", () => {
+  const state = createRunState({ prompt: "x", systemPrompt: "s" }, 1);
+  assert.equal(addTurn(state, [{ emptyResult: true }])?.stage, undefined);
+  assert.equal(state.evolveCount, 0);
 });
 
 test("evolve cap stops fourth automatic evolve", () => {

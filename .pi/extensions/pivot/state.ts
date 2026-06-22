@@ -136,10 +136,11 @@ export function extractPromptGuidelineCount(options: unknown): number {
 export function recordToolResult(
   state: PivotRunState,
   event: RawToolResultLike,
-  options: { captureFailure?: boolean } = { captureFailure: true },
+  options: { captureFailure?: boolean; captureEmptyResult?: boolean } = { captureFailure: true, captureEmptyResult: false },
 ): PivotToolResult {
   const result = summarizeToolResult(event);
   state.pendingToolResults.push(result);
+
   if (result.isError) {
     state.toolErrorCount += 1;
     if (options.captureFailure !== false) {
@@ -148,7 +149,16 @@ export function recordToolResult(
         failureSummary: formatFailureSummary(result),
       });
     }
+    return result;
   }
+
+  if (options.captureEmptyResult === true && isEmptyToolResult(result)) {
+    state.pendingFailures.push({
+      ...result,
+      failureSummary: formatFailureSummary(result),
+    });
+  }
+
   return result;
 }
 
@@ -242,8 +252,12 @@ export function getStats(state: PivotRunState): PivotRunStats {
 }
 
 export function formatFailureSummary(result: PivotToolResult): string {
-  const output = result.outputSummary || "no output summary";
+  const output = result.outputSummary || "empty tool result";
   return `${result.toolName}(${result.toolCallId}): ${output}`;
+}
+
+function isEmptyToolResult(result: PivotToolResult): boolean {
+  return result.outputSummary.trim().length === 0;
 }
 
 export function extractAssistantText(message: unknown): string {
