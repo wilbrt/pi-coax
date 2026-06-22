@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "inspectEveryToolRounds": 3,
+  "maxEvolves": 3,
+  "showInjectedMessages": false,
+  "writeTrace": true,
+  "failureDetection": {
+    "toolErrors": true,
+    "emptyResults": false
+  }
+}
