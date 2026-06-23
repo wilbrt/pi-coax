@@ -15,11 +15,16 @@ The plan must:
 1. Restate the user's goal.
 2. Identify the requirements and constraints that apply, including
    relevant project instructions already present in your context.
-3. List the information or repository state that must be inspected.
-4. State the intended tool or method for each step and what a useful
+3. If the request is ambiguous, feature-like, or problem-solving oriented,
+   briefly distinguish the observed request from the actual problem or unmet
+   objective. Do not treat a requested implementation as the problem without
+   evidence.
+4. List the most important knowns and unknowns, plus the information or
+   repository state that must be inspected.
+5. State the intended tool or method for each step and what a useful
    result would look like.
-5. Identify dependencies between steps.
-6. State likely failure modes and reasonable fallback approaches.
+6. Identify dependencies between steps.
+7. State likely failure modes and reasonable fallback approaches.
 
 After the plan, execute it step by step.
 
@@ -49,7 +54,9 @@ Before your next action, briefly answer:
 
 1. RESULT CHECK
 Did the recent tool results provide what the plan expected?
-Identify unsupported assumptions or ignored evidence.
+What do we know now that we did not know at the start, and what
+important unknowns remain? Identify unsupported assumptions or ignored
+evidence.
 
 2. PLAN STATUS
 Which planned steps are complete, incomplete, blocked, or no longer
@@ -86,7 +93,7 @@ Before continuing:
 
 1. DIAGNOSE
 Explain why the attempted approach failed. Identify the earliest
-assumption or planned step that is no longer supported.
+assumption, conjecture, or planned step that is no longer supported.
 
 2. VALIDATED PREFIX
 State which completed work remains valid and must be preserved.
@@ -119,9 +126,11 @@ Before completing this request, perform one final global check.
    - unknown.
 4. For each unsatisfied requirement, fix it now when possible.
 5. For each unknown requirement, state what evidence is missing.
-6. Confirm that the requested implementation, tests, validation,
+6. Confirm that the result addresses the user's objective or problem,
+   not only the surface requested action.
+7. Confirm that the requested implementation, tests, validation,
    and output format have been completed.
-7. Check that a local correction did not break previously validated
+8. Check that a local correction did not break previously validated
    work.
 
 Do not restart the task or broadly rewrite correct work. Correct only
