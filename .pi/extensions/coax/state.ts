@@ -1,10 +1,10 @@
 import { summarizeToolResult, type RawToolResultLike } from "./result-utils.js";
 
-export type PivotPhase = "idle" | "executing" | "verifying" | "complete";
+export type CoaxPhase = "idle" | "executing" | "verifying" | "complete";
 
-export type PivotInjectedStage = "inspect" | "evolve" | "verify";
+export type CoaxInjectedStage = "inspect" | "evolve" | "verify";
 
-export type PivotToolResult = {
+export type CoaxToolResult = {
   toolCallId: string;
   toolName: string;
   inputSummary: string;
@@ -12,20 +12,20 @@ export type PivotToolResult = {
   isError: boolean;
 };
 
-export type PivotFailure = PivotToolResult & {
+export type CoaxFailure = CoaxToolResult & {
   failureSummary: string;
 };
 
-export type PivotTurnRecord = {
+export type CoaxTurnRecord = {
   turnIndex: number;
   assistantText: string;
-  toolResults: PivotToolResult[];
+  toolResults: CoaxToolResult[];
   countedAsToolRound: boolean;
-  injectedStage?: PivotInjectedStage;
+  injectedStage?: CoaxInjectedStage;
 };
 
-export type PivotRunState = {
-  phase: PivotPhase;
+export type CoaxRunState = {
+  phase: CoaxPhase;
 
   originalPrompt: string;
   originalSystemPrompt: string;
@@ -36,11 +36,11 @@ export type PivotRunState = {
   planObserved: boolean;
   planText?: string;
 
-  turns: PivotTurnRecord[];
+  turns: CoaxTurnRecord[];
   toolRounds: number;
   roundsSinceInspect: number;
 
-  pendingFailures: PivotFailure[];
+  pendingFailures: CoaxFailure[];
   inspectCount: number;
   evolveCount: number;
   toolErrorCount: number;
@@ -52,12 +52,12 @@ export type PivotRunState = {
   runId: string;
   tracePath?: string;
 
-  pendingToolResults: PivotToolResult[];
-  queuedIntervention?: PivotInjectedStage;
-  activeInjectedStage?: PivotInjectedStage;
+  pendingToolResults: CoaxToolResult[];
+  queuedIntervention?: CoaxInjectedStage;
+  activeInjectedStage?: CoaxInjectedStage;
 };
 
-export type PivotRunStats = {
+export type CoaxRunStats = {
   toolRounds: number;
   turnCount: number;
   totalToolCalls: number;
@@ -67,19 +67,19 @@ export type PivotRunStats = {
   planObserved: boolean;
   verificationQueued: boolean;
   verificationCompleted: boolean;
-  finalPhase: PivotPhase;
+  finalPhase: CoaxPhase;
   durationMs: number;
   maxEvolvesReached?: boolean;
 };
 
-export type PivotConfigForScheduling = {
+export type CoaxConfigForScheduling = {
   inspectEveryToolRounds: number;
   maxEvolves: number;
 };
 
 export type Intervention = {
   stage: "inspect" | "evolve";
-  failures?: PivotFailure[];
+  failures?: CoaxFailure[];
 };
 
 type BeforeAgentStartEventLike = {
@@ -90,7 +90,7 @@ type BeforeAgentStartEventLike = {
   };
 };
 
-export function createRunState(event: BeforeAgentStartEventLike, now = Date.now()): PivotRunState {
+export function createRunState(event: BeforeAgentStartEventLike, now = Date.now()): CoaxRunState {
   return {
     phase: "executing",
     originalPrompt: typeof event.prompt === "string" ? event.prompt : stringifyCompact(event.prompt),
@@ -140,10 +140,10 @@ export function extractPromptGuidelineCount(options: unknown): number {
 }
 
 export function recordToolResult(
-  state: PivotRunState,
+  state: CoaxRunState,
   event: RawToolResultLike,
   options: { captureFailure?: boolean; captureEmptyResult?: boolean } = { captureFailure: true, captureEmptyResult: false },
-): PivotToolResult {
+): CoaxToolResult {
   const result = summarizeToolResult(event);
   state.pendingToolResults.push(result);
 
@@ -169,12 +169,12 @@ export function recordToolResult(
 }
 
 export function recordTurn(
-  state: PivotRunState,
+  state: CoaxRunState,
   event: { turnIndex?: unknown; message?: unknown; toolResults?: unknown },
-): PivotTurnRecord {
+): CoaxTurnRecord {
   const fallbackToolResults = normalizeTurnToolResults(event.toolResults);
   const toolResults = state.pendingToolResults.length > 0 ? state.pendingToolResults : fallbackToolResults;
-  const turn: PivotTurnRecord = {
+  const turn: CoaxTurnRecord = {
     turnIndex: typeof event.turnIndex === "number" ? event.turnIndex : state.turns.length,
     assistantText: extractAssistantText(event.message),
     toolResults,
@@ -188,7 +188,7 @@ export function recordTurn(
   return turn;
 }
 
-export function capturePlanIfPresent(state: PivotRunState, message: unknown): boolean {
+export function capturePlanIfPresent(state: CoaxRunState, message: unknown): boolean {
   if (state.turns.length > 1 || state.planObserved) return state.planObserved;
   const text = extractAssistantText(message);
   const plan = extractPlanText(text);
@@ -205,7 +205,7 @@ export function extractPlanText(text: string): string | undefined {
   return plan ? plan : undefined;
 }
 
-export function handleCompletedTurn(state: PivotRunState, config: PivotConfigForScheduling): Intervention | undefined {
+export function handleCompletedTurn(state: CoaxRunState, config: CoaxConfigForScheduling): Intervention | undefined {
   const latest = latestTurn(state);
   if (!latest) return undefined;
 
@@ -237,16 +237,16 @@ export function handleCompletedTurn(state: PivotRunState, config: PivotConfigFor
   return undefined;
 }
 
-export function markInjectedTurnStarting(state: PivotRunState, stage: PivotInjectedStage): void {
+export function markInjectedTurnStarting(state: CoaxRunState, stage: CoaxInjectedStage): void {
   state.activeInjectedStage = stage;
   state.queuedIntervention = undefined;
 }
 
-export function latestTurn(state: PivotRunState): PivotTurnRecord | undefined {
+export function latestTurn(state: CoaxRunState): CoaxTurnRecord | undefined {
   return state.turns[state.turns.length - 1];
 }
 
-export function getStats(state: PivotRunState, config?: { maxEvolves?: number }, now = Date.now()): PivotRunStats {
+export function getStats(state: CoaxRunState, config?: { maxEvolves?: number }, now = Date.now()): CoaxRunStats {
   return {
     toolRounds: state.toolRounds,
     turnCount: state.turns.length,
@@ -263,12 +263,12 @@ export function getStats(state: PivotRunState, config?: { maxEvolves?: number },
   };
 }
 
-export function formatFailureSummary(result: PivotToolResult): string {
+export function formatFailureSummary(result: CoaxToolResult): string {
   const output = result.outputSummary || "empty tool result";
   return `${result.toolName}(${result.toolCallId}): ${output}`;
 }
 
-function isEmptyToolResult(result: PivotToolResult): boolean {
+function isEmptyToolResult(result: CoaxToolResult): boolean {
   return result.outputSummary.trim().length === 0;
 }
 
@@ -301,7 +301,7 @@ function stringifyContentArray(content: unknown[]): string {
     .join("\n");
 }
 
-function normalizeTurnToolResults(value: unknown): PivotToolResult[] {
+function normalizeTurnToolResults(value: unknown): CoaxToolResult[] {
   if (!Array.isArray(value)) return [];
   return value.map((item) => summarizeToolResult(item as RawToolResultLike));
 }

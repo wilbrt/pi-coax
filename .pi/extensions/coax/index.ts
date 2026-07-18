@@ -1,16 +1,16 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { loadPivotConfig, type PivotConfig, DEFAULT_PIVOT_CONFIG } from "./config.js";
-import { registerPivotCommands } from "./commands.js";
+import { loadCoaxConfig, type CoaxConfig, DEFAULT_COAX_CONFIG } from "./config.js";
+import { registerCoaxCommands } from "./commands.js";
 import { renderEvolvePrompt, renderInspectPrompt, renderPlanPrompt, renderVerifyPrompt } from "./prompts.js";
-import { recordToolResult, recordTurn, capturePlanIfPresent, createRunState, getStats, handleCompletedTurn, markInjectedTurnStarting, type PivotInjectedStage, type PivotRunState } from "./state.js";
+import { recordToolResult, recordTurn, capturePlanIfPresent, createRunState, getStats, handleCompletedTurn, markInjectedTurnStarting, type CoaxInjectedStage, type CoaxRunState } from "./state.js";
 import { flushTrace, initializeTrace, toTraceFailure, toTraceToolResult, writeTraceEvent } from "./trace.js";
 
-export default function pivot(pi: ExtensionAPI) {
-  let state: PivotRunState | undefined;
-  let config: PivotConfig = { ...DEFAULT_PIVOT_CONFIG, failureDetection: { ...DEFAULT_PIVOT_CONFIG.failureDetection } };
+export default function coax(pi: ExtensionAPI) {
+  let state: CoaxRunState | undefined;
+  let config: CoaxConfig = { ...DEFAULT_COAX_CONFIG, failureDetection: { ...DEFAULT_COAX_CONFIG.failureDetection } };
   let cwd = process.cwd();
 
-  registerPivotCommands(pi, {
+  registerCoaxCommands(pi, {
     getState: () => state,
     getConfig: () => config,
     setConfig: (next) => {
@@ -34,7 +34,7 @@ export default function pivot(pi: ExtensionAPI) {
 
       return {
         message: {
-          customType: "pivot-plan",
+          customType: "coax-plan",
           content: renderPlanPrompt(),
           display: config.showInjectedMessages,
         },
@@ -80,7 +80,7 @@ export default function pivot(pi: ExtensionAPI) {
     if (!intervention) return;
 
     if (intervention.stage === "evolve") {
-      sendPivotMessage(pi, "evolve", renderEvolvePrompt(intervention.failures ?? []), config);
+      sendCoaxMessage(pi, "evolve", renderEvolvePrompt(intervention.failures ?? []), config);
       if (config.writeTrace) {
         const currentState = state;
         const failures = intervention.failures ?? [];
@@ -94,7 +94,7 @@ export default function pivot(pi: ExtensionAPI) {
       return;
     }
 
-    sendPivotMessage(pi, "inspect", renderInspectPrompt({ planObserved: state.planObserved }), config);
+    sendCoaxMessage(pi, "inspect", renderInspectPrompt({ planObserved: state.planObserved }), config);
     if (config.writeTrace) await writeTraceEvent(state, { type: "inspect_injected", afterToolRound: state.toolRounds, turnCount: state.turns.length });
   });
 
@@ -108,7 +108,7 @@ export default function pivot(pi: ExtensionAPI) {
 
       pi.sendMessage(
         {
-          customType: "pivot-verify",
+          customType: "coax-verify",
           content: renderVerifyPrompt(),
           display: config.showInjectedMessages,
         },
@@ -134,10 +134,10 @@ export default function pivot(pi: ExtensionAPI) {
   });
 }
 
-function sendPivotMessage(pi: ExtensionAPI, stage: Exclude<PivotInjectedStage, "verify">, content: string, config: PivotConfig): void {
+function sendCoaxMessage(pi: ExtensionAPI, stage: Exclude<CoaxInjectedStage, "verify">, content: string, config: CoaxConfig): void {
   pi.sendMessage(
     {
-      customType: `pivot-${stage}`,
+      customType: `coax-${stage}`,
       content,
       display: config.showInjectedMessages,
     },
@@ -145,11 +145,11 @@ function sendPivotMessage(pi: ExtensionAPI, stage: Exclude<PivotInjectedStage, "
   );
 }
 
-async function loadConfigSafely(cwd: string): Promise<PivotConfig> {
+async function loadConfigSafely(cwd: string): Promise<CoaxConfig> {
   try {
-    return await loadPivotConfig(cwd);
+    return await loadCoaxConfig(cwd);
   } catch (error) {
     console.warn(error instanceof Error ? error.message : String(error));
-    return { ...DEFAULT_PIVOT_CONFIG, failureDetection: { ...DEFAULT_PIVOT_CONFIG.failureDetection } };
+    return { ...DEFAULT_COAX_CONFIG, failureDetection: { ...DEFAULT_COAX_CONFIG.failureDetection } };
   }
 }

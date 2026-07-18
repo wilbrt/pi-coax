@@ -4,13 +4,13 @@ import { capturePlanIfPresent, createRunState, extractContextFilePaths, extractP
 
 test("creates run state from before_agent_start event", () => {
   const state = createRunState({
-    prompt: "implement pivot",
+    prompt: "implement coax",
     systemPrompt: "system",
     systemPromptOptions: { contextFiles: [{ path: "AGENTS.md" }, { path: 42 }] },
   }, 1234);
 
   assert.equal(state.phase, "executing");
-  assert.equal(state.originalPrompt, "implement pivot");
+  assert.equal(state.originalPrompt, "implement coax");
   assert.equal(state.originalSystemPrompt, "system");
   assert.deepEqual(state.contextFilePaths, ["AGENTS.md"]);
 });

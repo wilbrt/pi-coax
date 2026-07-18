@@ -1,7 +1,7 @@
-import type { PivotFailure } from "./state.js";
+import type { CoaxFailure } from "./state.js";
 
 export function renderPlanPrompt(): string {
-  return `PIVOT — PLAN BEFORE ACTION
+  return `COAX — PLAN BEFORE ACTION
 
 This is a run-start instruction for the first assistant response to the
 current user request only. Do not apply it again during INSPECT, EVOLVE,
@@ -42,7 +42,7 @@ export function renderInspectPrompt({ planObserved }: { planObserved: boolean })
     ? ""
     : "\n\nNo recoverable explicit <plan>...</plan> block was observed in the first assistant turn. Treat that as an execution gap during PLAN STATUS and reconstruct the minimum remaining plan now.";
 
-  return `PIVOT — INSPECT CHECKPOINT
+  return `COAX — INSPECT CHECKPOINT
 
 Compare the execution so far with:
 
@@ -74,7 +74,7 @@ checkpoint unless the user explicitly requested a new XML plan.
 Preserve validated work, then continue execution.`;
 }
 
-export function renderEvolvePrompt(failures: PivotFailure[]): string {
+export function renderEvolvePrompt(failures: CoaxFailure[]): string {
   const failureSummaries = failures
     .slice(0, 3)
     .map((failure, index) => `${index + 1}. ${failure.failureSummary}`)
@@ -82,7 +82,7 @@ export function renderEvolvePrompt(failures: PivotFailure[]): string {
 
   const extra = failures.length > 3 ? `\n...and ${failures.length - 3} additional failure(s) from the same turn.` : "";
 
-  return `PIVOT — EVOLVE AFTER EXECUTION FAILURE
+  return `COAX — EVOLVE AFTER EXECUTION FAILURE
 
 One or more recent tool calls failed.
 
@@ -113,7 +113,7 @@ Then execute the revised remainder.`;
 }
 
 export function renderVerifyPrompt(): string {
-  return `PIVOT — FINAL VERIFY
+  return `COAX — FINAL VERIFY
 
 Before completing this request, perform one final global check.
 

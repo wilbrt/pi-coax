@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export type PivotConfig = {
+export type CoaxConfig = {
   enabled: boolean;
   inspectEveryToolRounds: number;
   maxEvolves: number;
@@ -13,7 +13,7 @@ export type PivotConfig = {
   };
 };
 
-export const DEFAULT_PIVOT_CONFIG: PivotConfig = {
+export const DEFAULT_COAX_CONFIG: CoaxConfig = {
   enabled: true,
   inspectEveryToolRounds: 3,
   maxEvolves: 3,
@@ -25,28 +25,28 @@ export const DEFAULT_PIVOT_CONFIG: PivotConfig = {
   },
 };
 
-export async function loadPivotConfig(cwd: string, configDirName = getConfigDirName()): Promise<PivotConfig> {
-  const configPath = join(cwd, configDirName, "pivot.json");
+export async function loadCoaxConfig(cwd: string, configDirName = getConfigDirName()): Promise<CoaxConfig> {
+  const configPath = join(cwd, configDirName, "coax.json");
   try {
-    const parsed = JSON.parse(await readFile(configPath, "utf8")) as Partial<PivotConfig>;
+    const parsed = JSON.parse(await readFile(configPath, "utf8")) as Partial<CoaxConfig>;
     return normalizeConfig(parsed);
   } catch (error) {
-    if (isMissingFile(error)) return { ...DEFAULT_PIVOT_CONFIG, failureDetection: { ...DEFAULT_PIVOT_CONFIG.failureDetection } };
+    if (isMissingFile(error)) return { ...DEFAULT_COAX_CONFIG, failureDetection: { ...DEFAULT_COAX_CONFIG.failureDetection } };
     throw new Error(`Failed to read ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
-export function normalizeConfig(input: Partial<PivotConfig> | undefined): PivotConfig {
-  const failureInput = (input?.failureDetection ?? {}) as Partial<PivotConfig["failureDetection"]>;
+export function normalizeConfig(input: Partial<CoaxConfig> | undefined): CoaxConfig {
+  const failureInput = (input?.failureDetection ?? {}) as Partial<CoaxConfig["failureDetection"]>;
   return {
-    enabled: input?.enabled ?? DEFAULT_PIVOT_CONFIG.enabled,
-    inspectEveryToolRounds: positiveInteger(input?.inspectEveryToolRounds, DEFAULT_PIVOT_CONFIG.inspectEveryToolRounds),
-    maxEvolves: nonNegativeInteger(input?.maxEvolves, DEFAULT_PIVOT_CONFIG.maxEvolves),
-    showInjectedMessages: input?.showInjectedMessages ?? DEFAULT_PIVOT_CONFIG.showInjectedMessages,
-    writeTrace: input?.writeTrace ?? DEFAULT_PIVOT_CONFIG.writeTrace,
+    enabled: input?.enabled ?? DEFAULT_COAX_CONFIG.enabled,
+    inspectEveryToolRounds: positiveInteger(input?.inspectEveryToolRounds, DEFAULT_COAX_CONFIG.inspectEveryToolRounds),
+    maxEvolves: nonNegativeInteger(input?.maxEvolves, DEFAULT_COAX_CONFIG.maxEvolves),
+    showInjectedMessages: input?.showInjectedMessages ?? DEFAULT_COAX_CONFIG.showInjectedMessages,
+    writeTrace: input?.writeTrace ?? DEFAULT_COAX_CONFIG.writeTrace,
     failureDetection: {
-      toolErrors: failureInput.toolErrors ?? DEFAULT_PIVOT_CONFIG.failureDetection.toolErrors,
-      emptyResults: failureInput.emptyResults ?? DEFAULT_PIVOT_CONFIG.failureDetection.emptyResults,
+      toolErrors: failureInput.toolErrors ?? DEFAULT_COAX_CONFIG.failureDetection.toolErrors,
+      emptyResults: failureInput.emptyResults ?? DEFAULT_COAX_CONFIG.failureDetection.emptyResults,
     },
   };
 }

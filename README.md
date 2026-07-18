@@ -1,27 +1,48 @@
-# PIVOT Extension for Pi
+# pi-coax
 
-Project-local Pi extension implementing the first prompt-orchestration PIVOT release:
+`pi-coax` is a project-local Pi extension that coaxes an assistant through a lightweight execution-control loop.
 
-- PLAN: appends a per-run planning instruction before execution.
-- INSPECT: injects a steer checkpoint after every configured number of tool-call rounds.
-- EVOLVE: injects one steer reflection after objective tool errors, capped per request.
-- VERIFY: injects one follow-up final verification pass after primary execution completes.
+## Current behavior
 
-This implementation intentionally does **not** use `context` or `tool_call` hooks, does not block or rewrite ordinary tool calls, does not parse AGENTS.md independently, and does not use a separate LLM judge.
+The extension injects four kinds of guidance into a Pi agent run:
 
-## Install
+- **PLAN** — added once at the start of a user request. It asks the assistant to write an explicit `<plan>...</plan>` before using tools.
+- **INSPECT** — scheduled after a configured number of tool-call rounds. It asks the assistant to compare progress against the original plan and current evidence.
+- **EVOLVE** — scheduled after detected tool failures, up to a configured cap. It asks the assistant to diagnose the failed assumption and revise only the unsupported remainder of the plan.
+- **VERIFY** — queued as a final follow-up after primary execution. It asks the assistant to check requirements, unknowns, validation, and whether the result addresses the user objective.
 
-Copy the `.pi` directory from this package into a Pi project root:
+This release is intentionally prompt-orchestration only. It does not use Pi `context` or `tool_call` hooks, block or rewrite ordinary tool calls, parse `AGENTS.md` independently, write design files, or call a separate LLM judge.
+
+## Repository layout
+
+```text
+.pi/extensions/coax/index.ts        Extension entry point and Pi lifecycle wiring
+.pi/extensions/coax/prompts.ts      PLAN / INSPECT / EVOLVE / VERIFY prompt text
+.pi/extensions/coax/state.ts        Run state, counters, scheduling, plan/failure capture
+.pi/extensions/coax/commands.ts     /coax-* command registration
+.pi/extensions/coax/config.ts       .pi/coax.json loading and normalization
+.pi/extensions/coax/trace.ts        JSONL trace writing
+.pi/extensions/coax/result-utils.ts Tool result summarization and secret redaction
+.pi/extensions/coax/tests/          Unit and lifecycle tests
+.pi/coax.json                       Project-local runtime configuration
+docs/                                Design notes
+scripts/coax-lifecycle-spike.ts     Manual lifecycle logging extension for real Pi sessions
+types/                               Local type shims for testing without Pi installed
+```
+
+## Install in a Pi project
+
+Copy the `.pi` directory from this repository into the target Pi project root:
 
 ```bash
 cp -R .pi /path/to/project/
 ```
 
-Pi auto-discovers project-local extensions from `.pi/extensions/*/index.ts` after the project is trusted.
+After the target project is trusted, Pi auto-discovers project-local extensions from `.pi/extensions/*/index.ts`.
 
 ## Configuration
 
-`.pi/pivot.json`:
+Configuration is read from `.pi/coax.json`:
 
 ```json
 {
@@ -37,27 +58,58 @@ Pi auto-discovers project-local extensions from `.pi/extensions/*/index.ts` afte
 }
 ```
 
+Options:
+
+- `enabled` — turns the extension on or off.
+- `inspectEveryToolRounds` — schedules INSPECT after this many tool-result turns. Parallel tool calls in one assistant turn count as one round.
+- `maxEvolves` — maximum automatic EVOLVE checkpoints per request.
+- `showInjectedMessages` — whether injected custom messages are displayed.
+- `writeTrace` — writes lightweight JSONL traces under `.pi/coax-traces/`.
+- `failureDetection.toolErrors` — records failed tool results as EVOLVE triggers.
+- `failureDetection.emptyResults` — optionally treats empty successful tool output as a failure signal.
+
 ## Commands
 
-- `/pivot-status` — show active run counters and phase.
-- `/pivot-trace` — show trace path and current stats.
-- `/pivot-enable` — set `.pi/pivot.json` `enabled` to `true`.
-- `/pivot-disable` — set `.pi/pivot.json` `enabled` to `false`.
-- `/pivot-inspect-now` — manually queue the same INSPECT prompt used by the scheduler.
+- `/coax-status` — show active run phase, counters, and trace path.
+- `/coax-trace` — show the current trace path and run statistics.
+- `/coax-enable` — set `.pi/coax.json` `enabled` to `true`.
+- `/coax-disable` — set `.pi/coax.json` `enabled` to `false`.
+- `/coax-inspect-now` — manually queue the same INSPECT prompt used by the scheduler.
 
 ## Traces
 
-When enabled, the extension writes one JSONL trace per user request under `.pi/pivot-traces/`. Traces store lightweight metadata and short redacted tool summaries, not full system prompts, context file contents, complete tool output, or private reasoning.
+When `writeTrace` is enabled, each request gets one JSONL trace under `.pi/coax-traces/`.
 
-## Tests
+Traces include lightweight metadata such as:
 
-This package has no runtime npm dependencies. The tests use Node's built-in test runner and a local type shim so they can run without Pi installed:
+- prompt hash, run id, context-file count, selected tool names, and prompt-guideline count;
+- whether a plan block was observed;
+- short redacted tool input/output summaries;
+- injected INSPECT/EVOLVE/VERIFY events;
+- final run counters.
+
+Traces intentionally do not store full system prompts, context file contents, complete tool output, private reasoning, or unredacted common secret patterns.
+
+## Development
+
+Install dependencies from the lockfile:
+
+```bash
+npm ci
+```
+
+Run validation:
 
 ```bash
 npm test
 npm run typecheck
+npm run build
 ```
 
-## Lifecycle spike
+The test suite uses Node's built-in test runner plus local type shims, so Pi does not need to be installed for unit tests. Current coverage includes prompt snapshots, scheduling behavior, lifecycle injection, state/stat helpers, and result summarization/redaction.
 
-The included `scripts/pivot-lifecycle-spike.ts` is a disposable logging extension for validating event order in a real Pi session, especially follow-up delivery from `agent_end` and verification passes that call tools. Copy it into `.pi/extensions/pivot-lifecycle-spike.ts` temporarily, run the seven lifecycle scenarios, then remove it.
+## Manual lifecycle spike
+
+`scripts/coax-lifecycle-spike.ts` is a disposable logging extension for validating real Pi event order, especially follow-up delivery from `agent_end` and verification passes that call tools.
+
+To use it temporarily, copy it into a Pi project as `.pi/extensions/coax-lifecycle-spike.ts`, run the lifecycle scenarios you care about, inspect `.pi/coax-traces/lifecycle-spike.jsonl`, then remove it.

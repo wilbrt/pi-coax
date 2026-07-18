@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
-import pivot from "../index.js";
+import coax from "../index.js";
 
 type Handler = (event: any, ctx: any) => any | Promise<any>;
 
@@ -38,51 +38,51 @@ function createMockPi() {
 }
 
 test("lifecycle injects PLAN once as a custom message and queues VERIFY as a follow-up", async () => {
-  await withEnabledPivotConfig(async () => {
+  await withEnabledCoaxConfig(async () => {
     const { pi, sentMessages, emit } = createMockPi();
-    pivot(pi);
+    coax(pi);
 
     await emit("session_start", {}, { cwd: process.cwd() });
     const [startResult] = await emit("before_agent_start", { prompt: "inspect", systemPrompt: "base system" }, { cwd: process.cwd() });
 
     assert.equal(startResult.systemPrompt, undefined);
-    assert.equal(startResult.message.customType, "pivot-plan");
-    assert.match(startResult.message.content, /PIVOT — PLAN BEFORE ACTION/);
+    assert.equal(startResult.message.customType, "coax-plan");
+    assert.match(startResult.message.content, /COAX — PLAN BEFORE ACTION/);
     assert.match(startResult.message.content, /first assistant response/);
 
     await emit("agent_end");
 
     assert.equal(sentMessages.length, 1);
-    assert.equal(sentMessages[0]?.message.customType, "pivot-verify");
+    assert.equal(sentMessages[0]?.message.customType, "coax-verify");
     assert.equal(sentMessages[0]?.options?.deliverAs, "followUp");
     assert.equal(sentMessages[0]?.options?.triggerTurn, true);
   });
 });
 
 test("continuation turns do not receive another PLAN", async () => {
-  await withEnabledPivotConfig(async () => {
+  await withEnabledCoaxConfig(async () => {
     const { pi, emit } = createMockPi();
-    pivot(pi);
+    coax(pi);
 
     await emit("session_start", {}, { cwd: process.cwd() });
     const [firstStart] = await emit("before_agent_start", { prompt: "initial", systemPrompt: "base system" }, { cwd: process.cwd() });
-    assert.equal(firstStart.message.customType, "pivot-plan");
+    assert.equal(firstStart.message.customType, "coax-plan");
 
-    const [inspectContinuation] = await emit("before_agent_start", { prompt: "PIVOT — INSPECT CHECKPOINT", systemPrompt: "base system" }, { cwd: process.cwd() });
+    const [inspectContinuation] = await emit("before_agent_start", { prompt: "COAX — INSPECT CHECKPOINT", systemPrompt: "base system" }, { cwd: process.cwd() });
     assert.equal(inspectContinuation, undefined);
 
     await emit("agent_end");
-    const [verifyContinuation] = await emit("before_agent_start", { prompt: "PIVOT — FINAL VERIFY", systemPrompt: "base system" }, { cwd: process.cwd() });
+    const [verifyContinuation] = await emit("before_agent_start", { prompt: "COAX — FINAL VERIFY", systemPrompt: "base system" }, { cwd: process.cwd() });
     assert.equal(verifyContinuation, undefined);
   });
 });
 
-async function withEnabledPivotConfig(fn: () => Promise<void>): Promise<void> {
+async function withEnabledCoaxConfig(fn: () => Promise<void>): Promise<void> {
   const previousConfigDir = process.env.PI_CONFIG_DIR_NAME;
-  process.env.PI_CONFIG_DIR_NAME = "dist-test/pivot-lifecycle-config";
+  process.env.PI_CONFIG_DIR_NAME = "dist-test/coax-lifecycle-config";
   await mkdir(process.env.PI_CONFIG_DIR_NAME, { recursive: true });
   await writeFile(
-    `${process.env.PI_CONFIG_DIR_NAME}/pivot.json`,
+    `${process.env.PI_CONFIG_DIR_NAME}/coax.json`,
     JSON.stringify({ enabled: true, writeTrace: false }),
     "utf8",
   );

@@ -1,17 +1,17 @@
 import { mkdir, appendFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import type { PivotFailure, PivotRunState, PivotRunStats, PivotToolResult } from "./state.js";
+import type { CoaxFailure, CoaxRunState, CoaxRunStats, CoaxToolResult } from "./state.js";
 import { getConfigDirName } from "./config.js";
 
-export type PivotTraceEvent =
+export type CoaxTraceEvent =
   | { type: "run_started"; promptHash: string; runId: string; contextFileCount: number; availableTools: string[]; promptGuidelineCount: number }
   | { type: "plan_observed"; observed: boolean; text?: string }
   | (TraceToolResult & { type: "tool_result" })
   | { type: "inspect_injected"; afterToolRound: number; turnCount: number }
   | { type: "evolve_injected"; failures: number; failureDetails: TraceFailure[]; turnCount: number }
   | { type: "verify_injected"; afterToolRound: number; turnCount: number }
-  | { type: "run_completed"; stats: PivotRunStats };
+  | { type: "run_completed"; stats: CoaxRunStats };
 
 export type TraceToolResult = {
   toolCallId: string;
@@ -27,8 +27,8 @@ export type TraceFailure = TraceToolResult & {
   failureSummary: string;
 };
 
-export async function initializeTrace(state: PivotRunState, cwd: string, configDirName = getConfigDirName()): Promise<void> {
-  const traceDir = join(cwd, configDirName, "pivot-traces");
+export async function initializeTrace(state: CoaxRunState, cwd: string, configDirName = getConfigDirName()): Promise<void> {
+  const traceDir = join(cwd, configDirName, "coax-traces");
   await mkdir(traceDir, { recursive: true });
   state.tracePath = join(traceDir, `${formatTimestamp(state.startedAt)}-${state.runId}.jsonl`);
   await writeTraceEvent(state, {
@@ -41,13 +41,13 @@ export async function initializeTrace(state: PivotRunState, cwd: string, configD
   });
 }
 
-export async function writeTraceEvent(state: PivotRunState, event: PivotTraceEvent): Promise<void> {
+export async function writeTraceEvent(state: CoaxRunState, event: CoaxTraceEvent): Promise<void> {
   if (!state.tracePath) return;
   const line = JSON.stringify({ ts: Date.now(), ...event }) + "\n";
   await appendFile(state.tracePath, line, "utf8");
 }
 
-export function toTraceToolResult(state: PivotRunState, result: PivotToolResult): TraceToolResult {
+export function toTraceToolResult(state: CoaxRunState, result: CoaxToolResult): TraceToolResult {
   return {
     toolCallId: result.toolCallId,
     tool: result.toolName,
@@ -59,7 +59,7 @@ export function toTraceToolResult(state: PivotRunState, result: PivotToolResult)
   };
 }
 
-export function toTraceFailure(state: PivotRunState, failure: PivotFailure): TraceFailure {
+export function toTraceFailure(state: CoaxRunState, failure: CoaxFailure): TraceFailure {
   return {
     toolCallId: failure.toolCallId,
     tool: failure.toolName,
@@ -72,7 +72,7 @@ export function toTraceFailure(state: PivotRunState, failure: PivotFailure): Tra
   };
 }
 
-export async function flushTrace(state: PivotRunState, stats: PivotRunStats): Promise<void> {
+export async function flushTrace(state: CoaxRunState, stats: CoaxRunStats): Promise<void> {
   await writeTraceEvent(state, { type: "run_completed", stats });
 }
 

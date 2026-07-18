@@ -36,7 +36,7 @@ export default function lifecycleSpike(pi: ExtensionAPI) {
 }
 
 async function log(cwd: string, event: Record<string, unknown>) {
-  const dir = join(cwd, ".pi", "pivot-traces");
+  const dir = join(cwd, ".pi", "coax-traces");
   await mkdir(dir, { recursive: true });
   await appendFile(join(dir, "lifecycle-spike.jsonl"), `${JSON.stringify(event)}\n`, "utf8");
 }

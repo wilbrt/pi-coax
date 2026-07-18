@@ -1,11 +1,11 @@
 {
-  "name": "pivot-pi-extension",
+  "name": "pi-coax",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test dist-test/.pi/extensions/pivot/tests/*.test.js",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/.pi/extensions/coax/tests/*.test.js",
     "build": "tsc -p tsconfig.build.json"
   },
   "devDependencies": {

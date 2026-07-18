@@ -10,7 +10,7 @@
     "allowImportingTsExtensions": false
   },
   "include": [
-    ".pi/extensions/pivot/**/*.ts",
+    ".pi/extensions/coax/**/*.ts",
     "types/**/*.d.ts"
   ]
 }

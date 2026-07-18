@@ -1,4 +1,4 @@
-import type { PivotToolResult } from "./state.js";
+import type { CoaxToolResult } from "./state.js";
 
 export type RawToolResultLike = {
   toolCallId?: unknown;
@@ -23,7 +23,7 @@ const SECRET_PATTERNS: Array<[RegExp, string]> = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, "[REDACTED_PRIVATE_KEY]"],
 ];
 
-export function summarizeToolResult(event: RawToolResultLike): PivotToolResult {
+export function summarizeToolResult(event: RawToolResultLike): CoaxToolResult {
   return {
     toolCallId: firstString(event.toolCallId, event.id, "unknown-call"),
     toolName: firstString(event.toolName, event.name, "unknown-tool"),

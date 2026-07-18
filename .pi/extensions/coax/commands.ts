@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { PivotConfig } from "./config.js";
+import type { CoaxConfig } from "./config.js";
 import { getConfigDirName } from "./config.js";
 import { renderInspectPrompt } from "./prompts.js";
-import type { PivotRunState } from "./state.js";
+import type { CoaxRunState } from "./state.js";
 import { getStats } from "./state.js";
 
 type CommandRegistrar = {
@@ -12,23 +12,23 @@ type CommandRegistrar = {
 };
 
 type CommandDeps = {
-  getState: () => PivotRunState | undefined;
-  getConfig: () => PivotConfig;
-  setConfig: (config: PivotConfig) => void;
+  getState: () => CoaxRunState | undefined;
+  getConfig: () => CoaxConfig;
+  setConfig: (config: CoaxConfig) => void;
   getCwd: () => string;
 };
 
-export function registerPivotCommands(pi: CommandRegistrar, deps: CommandDeps): void {
+export function registerCoaxCommands(pi: CommandRegistrar, deps: CommandDeps): void {
   if (!pi.registerCommand) return;
 
-  pi.registerCommand("pivot-status", {
-    description: "Show PIVOT run state and counters",
+  pi.registerCommand("coax-status", {
+    description: "Show COAX run state and counters",
     handler: async (_args, ctx) => {
       const state = deps.getState();
       const config = deps.getConfig();
       const body = state
         ? [
-            `PIVOT: ${config.enabled ? "enabled" : "disabled"}`,
+            `COAX: ${config.enabled ? "enabled" : "disabled"}`,
             `phase: ${state.phase}`,
             `runId: ${state.runId}`,
             `planObserved: ${state.planObserved}`,
@@ -41,52 +41,52 @@ export function registerPivotCommands(pi: CommandRegistrar, deps: CommandDeps): 
             `verificationCompleted: ${state.verificationCompleted}`,
             `trace: ${state.tracePath ?? "not writing"}`,
           ].join("\n")
-        : `PIVOT: ${config.enabled ? "enabled" : "disabled"}\nNo active run.`;
+        : `COAX: ${config.enabled ? "enabled" : "disabled"}\nNo active run.`;
       notify(ctx, body);
       return body;
     },
   });
 
-  pi.registerCommand("pivot-trace", {
-    description: "Show the current PIVOT trace path and run statistics",
+  pi.registerCommand("coax-trace", {
+    description: "Show the current COAX trace path and run statistics",
     handler: async (_args, ctx) => {
       const state = deps.getState();
       const body = state
         ? JSON.stringify({ tracePath: state.tracePath, stats: getStats(state) }, null, 2)
-        : "No active PIVOT run.";
+        : "No active COAX run.";
       notify(ctx, body);
       return body;
     },
   });
 
-  pi.registerCommand("pivot-enable", {
-    description: "Enable PIVOT in .pi/pivot.json",
+  pi.registerCommand("coax-enable", {
+    description: "Enable COAX in .pi/coax.json",
     handler: async (_args, ctx) => {
       const next = { ...deps.getConfig(), enabled: true };
       deps.setConfig(next);
       await saveConfig(deps.getCwd(), next);
-      notify(ctx, "PIVOT enabled.");
-      return "PIVOT enabled.";
+      notify(ctx, "COAX enabled.");
+      return "COAX enabled.";
     },
   });
 
-  pi.registerCommand("pivot-disable", {
-    description: "Disable PIVOT in .pi/pivot.json",
+  pi.registerCommand("coax-disable", {
+    description: "Disable COAX in .pi/coax.json",
     handler: async (_args, ctx) => {
       const next = { ...deps.getConfig(), enabled: false };
       deps.setConfig(next);
       await saveConfig(deps.getCwd(), next);
-      notify(ctx, "PIVOT disabled.");
-      return "PIVOT disabled.";
+      notify(ctx, "COAX disabled.");
+      return "COAX disabled.";
     },
   });
 
-  pi.registerCommand("pivot-inspect-now", {
-    description: "Queue a manual PIVOT INSPECT checkpoint",
+  pi.registerCommand("coax-inspect-now", {
+    description: "Queue a manual COAX INSPECT checkpoint",
     handler: async (_args, ctx) => {
       const state = deps.getState();
       if (!state || state.phase !== "executing") {
-        const body = "No executing PIVOT run is available for inspection.";
+        const body = "No executing COAX run is available for inspection.";
         notify(ctx, body);
         return body;
       }
@@ -95,23 +95,23 @@ export function registerPivotCommands(pi: CommandRegistrar, deps: CommandDeps): 
       state.queuedIntervention = "inspect";
       pi.sendMessage(
         {
-          customType: "pivot-inspect",
+          customType: "coax-inspect",
           content: renderInspectPrompt({ planObserved: state.planObserved }),
           display: deps.getConfig().showInjectedMessages,
         },
         { deliverAs: "steer", triggerTurn: true },
       );
-      const body = "Queued a manual PIVOT inspect checkpoint.";
+      const body = "Queued a manual COAX inspect checkpoint.";
       notify(ctx, body);
       return body;
     },
   });
 }
 
-async function saveConfig(cwd: string, config: PivotConfig): Promise<void> {
+async function saveConfig(cwd: string, config: CoaxConfig): Promise<void> {
   const dir = join(cwd, getConfigDirName());
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, "pivot.json"), `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  await writeFile(join(dir, "coax.json"), `${JSON.stringify(config, null, 2)}\n`, "utf8");
 }
 
 function notify(ctx: unknown, body: string): void {

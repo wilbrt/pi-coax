@@ -1,10 +1,10 @@
-# Integrating “Design in Practice” into PIVOT
+# Integrating “Design in Practice” into COAX
 
 Source: Rich Hickey, “Design in Practice” (`https://download.clojure.org/presentations/DesignInPractice.pdf`).
 
 ## Relevant ideas
 
-The talk frames design as a visible, repeatable practice that improves understanding before and during development, not as a one-time upfront blueprint. The most relevant ideas for PIVOT are:
+The talk frames design as a visible, repeatable practice that improves understanding before and during development, not as a one-time upfront blueprint. The most relevant ideas for COAX are:
 
 - **Design progress is increasing understanding**, not merely checking off artifacts.
 - **Write thoughts down** to form, refine, share, resume, validate, and eventually document them.
@@ -16,16 +16,16 @@ The talk frames design as a visible, repeatable practice that improves understan
 - **Use explicit decision matrices** for approaches, criteria, tradeoffs, unknowns, and questions.
 - **Make backtracking explicit** because changing direction is cheapest during design.
 
-## Fit with current PIVOT
+## Fit with current COAX
 
-PIVOT already implements a lightweight reasoning scaffold:
+COAX already implements a lightweight reasoning scaffold:
 
 - PLAN asks for goal, constraints, inspection targets, methods, dependencies, and failure modes.
 - INSPECT asks whether execution still matches the plan and evidence.
 - EVOLVE reacts to tool failures by diagnosing and revising the unsupported suffix.
 - VERIFY asks for a final requirement check.
 
-This aligns with the talk’s emphasis on written reasoning, reflective inquiry, validated progress, and explicit backtracking. However, current PIVOT is mostly execution-control oriented. It does not yet explicitly help the assistant distinguish symptoms from problems, maintain vocabulary, compare approaches, or capture unknowns as first-class artifacts.
+This aligns with the talk’s emphasis on written reasoning, reflective inquiry, validated progress, and explicit backtracking. However, current COAX is mostly execution-control oriented. It does not yet explicitly help the assistant distinguish symptoms from problems, maintain vocabulary, compare approaches, or capture unknowns as first-class artifacts.
 
 ## Integration options
 
@@ -45,7 +45,7 @@ Pros:
 
 - No new state model.
 - Easy to test with prompt snapshot/unit tests.
-- Preserves PIVOT’s current architecture.
+- Preserves COAX’s current architecture.
 
 Cons:
 
@@ -66,7 +66,7 @@ When enabled, PLAN includes stronger Describe/Diagnose/Delimit/Direction scaffol
 
 Pros:
 
-- Keeps default PIVOT lightweight.
+- Keeps default COAX lightweight.
 - Supports larger/ambiguous work without forcing ceremony everywhere.
 
 Cons:
@@ -76,7 +76,7 @@ Cons:
 
 ### 3. Add a design note command
 
-Add a command such as `/pivot-design-note` that queues a non-invasive checkpoint asking the assistant to produce a durable design note:
+Add a command such as `/coax-design-note` that queues a non-invasive checkpoint asking the assistant to produce a durable design note:
 
 - Description: observed situation/request, without prematurely naming the problem.
 - Problem statement: unmet objective and cause/obstacle.
@@ -102,7 +102,7 @@ Extend traces to record lightweight metadata for design checkpoints, e.g. whethe
 
 Pros:
 
-- Supports later evaluation of PIVOT’s design impact.
+- Supports later evaluation of COAX’s design impact.
 - Fits current trace architecture.
 
 Cons:
@@ -116,10 +116,10 @@ Start with **option 1 plus a small part of option 3**:
 
 1. Keep runtime mechanics unchanged.
 2. Add careful prompt refinements that introduce reflective inquiry only where useful.
-3. Add a manual `/pivot-design-note` checkpoint only if prompt refinements prove valuable in real sessions.
+3. Add a manual `/coax-design-note` checkpoint only if prompt refinements prove valuable in real sessions.
 4. Do not add parsing, scoring, file-writing, or a judge yet.
 
-This preserves PIVOT’s simplicity while adopting the talk’s strongest insight: make thinking visible, precise, revisable, and tied to increasing understanding.
+This preserves COAX’s simplicity while adopting the talk’s strongest insight: make thinking visible, precise, revisable, and tied to increasing understanding.
 
 ## Candidate prompt adjustments
 
@@ -153,6 +153,6 @@ Add:
 
 - Should design-oriented scaffolding be always-on or opt-in?
 - How much extra prompt text is acceptable before it becomes counterproductive?
-- Should PIVOT maintain a glossary, or is that too project-specific for this extension?
+- Should COAX maintain a glossary, or is that too project-specific for this extension?
 - Should design notes be written to files, stored as custom messages, or left in conversation only?
 - What examples should be used to test that the design prompts help rather than slow down simple tasks?
