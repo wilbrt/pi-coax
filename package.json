@@ -1,12 +1,50 @@
 {
   "name": "pi-coax",
   "version": "0.1.0",
-  "private": true,
+  "description": "A Pi extension that coaxes agents through plan, inspect, evolve, and verify checkpoints.",
   "type": "module",
+  "main": "dist/.pi/extensions/coax/index.js",
+  "types": "dist/.pi/extensions/coax/index.d.ts",
+  "files": [
+    "dist/.pi/extensions/coax/",
+    "docs/",
+    "README.md"
+  ],
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "coding-agent",
+    "coax"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/wilbrt/pi-coax.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wilbrt/pi-coax/issues"
+  },
+  "homepage": "https://github.com/wilbrt/pi-coax#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "pi": {
+    "extensions": [
+      "dist/.pi/extensions/coax/index.js"
+    ]
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test dist-test/.pi/extensions/coax/tests/*.test.js",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "typescript": "^5.5.0"

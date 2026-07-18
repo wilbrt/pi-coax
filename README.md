@@ -32,13 +32,22 @@ types/                               Local type shims for testing without Pi ins
 
 ## Install in a Pi project
 
-Copy the `.pi` directory from this repository into the target Pi project root:
+Install the package globally or locally with Pi:
 
 ```bash
-cp -R .pi /path/to/project/
+pi install npm:pi-coax
+# or for one run only:
+pi -e npm:pi-coax
 ```
 
-After the target project is trusted, Pi auto-discovers project-local extensions from `.pi/extensions/*/index.ts`.
+For local development, build first and install from this checkout:
+
+```bash
+npm run build
+pi install /absolute/path/to/pi-coax
+```
+
+After the target project is trusted, Pi loads the packaged extension declared in `package.json` under the `pi.extensions` manifest.
 
 ## Configuration
 
