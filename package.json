@@ -2,6 +2,7 @@
   "name": "pi-coax",
   "version": "0.1.0",
   "description": "A Pi extension that coaxes agents through plan, inspect, evolve, and verify checkpoints.",
+  "license": "MIT",
   "type": "module",
   "main": "dist/.pi/extensions/coax/index.js",
   "types": "dist/.pi/extensions/coax/index.d.ts",
